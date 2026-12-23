@@ -19,6 +19,21 @@ jobs:
         run: |
           unzip -o Yung_Dsa_V1_SRC.zip -d source
 
+      - name: Find Gradle Project
+        run: |
+          PROJECT_DIR=$(find source -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "Gradle settings file not found!"
+            find source -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Found project at: $PROJECT_DIR"
+
       - name: Setup Java 17
         uses: actions/setup-java@v5
         with:
@@ -41,12 +56,13 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build APK
-        working-directory: source/YungDsa_V1_SRC
-        run: gradle assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: YungDsa-V1-APK
-          path: source/YungDsa_V1_SRC/app/build/outputs/apk/debug/app-debug.apk
+          path: source/**/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
